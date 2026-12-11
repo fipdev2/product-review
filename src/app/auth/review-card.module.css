@@ -1,0 +1,77 @@
+.card {
+	width: min(100%, 27.5rem);
+	border-radius: 0.25rem 0.25rem 1.5rem 0.25rem;
+	padding: clamp(1rem, 2.5vw, 2rem);
+	background: var(--paper);
+	color: var(--panel);
+	box-shadow: 0.4rem 0.5rem 0 var(--accent);
+	transform: rotate(-4deg);
+}
+
+.heading {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	padding-bottom: 0.875rem;
+	border-bottom: 1px solid #c2b891;
+	font-size: 0.9375rem;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.heading svg {
+	flex-shrink: 0;
+}
+
+.scale {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.25rem;
+	margin-top: 1.125rem;
+}
+
+.rating {
+	display: grid;
+	justify-items: center;
+	gap: 0.35rem;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1.25;
+	font-variant-numeric: tabular-nums;
+}
+
+.rating svg {
+	width: clamp(1.125rem, 2.7vw, 2.375rem);
+	max-inline-size: 100%;
+	height: auto;
+}
+
+@media (max-width: 47.5em) {
+	.card {
+		display: none;
+	}
+}
+
+@media (width > 47.5em) and (prefers-reduced-motion: no-preference) {
+	.card {
+		animation: card-settle 520ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.rating:nth-child(4) svg {
+		animation: star-fill 520ms ease-out;
+	}
+}
+
+@keyframes card-settle {
+	from {
+		transform: translateY(12px) rotate(-1deg);
+	}
+}
+
+@keyframes star-fill {
+	0%,
+	25% {
+		fill-opacity: 0.2;
+	}
+}
