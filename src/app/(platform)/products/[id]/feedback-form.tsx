@@ -5,7 +5,7 @@ import { Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,6 +13,7 @@ import {
 	feedbackSchema,
 	feedbackScores,
 } from "@/lib/feedback";
+import styles from "./feedback.module.css";
 
 const defaultError = "Não foi possível publicar a avaliação. Tente novamente.";
 
@@ -30,6 +31,9 @@ export function FeedbackForm({ productId }: { productId: string }) {
 		resolver: zodResolver(feedbackSchema),
 		defaultValues: { score: 0, comment: "" },
 	});
+	const commentLength = Array.from(
+		useWatch({ control, name: "comment" }).trim(),
+	).length;
 
 	const publish = handleSubmit(async (input) => {
 		setPublished(false);
@@ -71,11 +75,11 @@ export function FeedbackForm({ productId }: { productId: string }) {
 						name="score"
 						control={control}
 						render={({ field }) => (
-							<div className="grid max-w-sm grid-cols-5 gap-2">
+							<div className={styles.scoreOptions}>
 								{feedbackScores.map((score) => (
 									<label key={score} className="min-w-0">
 										<input
-											className="peer sr-only"
+											className="sr-only"
 											type="radio"
 											name={field.name}
 											value={score}
@@ -86,8 +90,11 @@ export function FeedbackForm({ productId }: { productId: string }) {
 											aria-label={`${score} de 5`}
 											aria-invalid={Boolean(errors.score)}
 										/>
-										<span className="flex h-12 cursor-pointer items-center justify-center gap-1 rounded-lg border border-input bg-white text-sm font-bold hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-60">
-											<Star aria-hidden="true" size={15} />
+										<span
+											className={styles.scoreOption}
+											data-filled={score <= field.value}
+										>
+											<Star aria-hidden="true" size={21} />
 											{score}
 										</span>
 									</label>
@@ -95,6 +102,10 @@ export function FeedbackForm({ productId }: { productId: string }) {
 							</div>
 						)}
 					/>
+					<div className={styles.scoreScale} aria-hidden="true">
+						<span>Muito ruim</span>
+						<span>Excelente</span>
+					</div>
 					{errors.score && (
 						<p
 							id="feedback-score-error"
@@ -106,9 +117,14 @@ export function FeedbackForm({ productId }: { productId: string }) {
 				</fieldset>
 
 				<div className="space-y-2">
-					<label htmlFor="feedback-comment" className="block text-sm font-bold">
-						Comentário
-					</label>
+					<div className={styles.commentLabel}>
+						<label htmlFor="feedback-comment" className="text-sm font-bold">
+							Comentário
+						</label>
+						<span data-over-limit={commentLength > 2000} aria-hidden="true">
+							{commentLength.toLocaleString("pt-BR")} / 2.000
+						</span>
+					</div>
 					<textarea
 						{...register("comment")}
 						id="feedback-comment"
@@ -119,17 +135,15 @@ export function FeedbackForm({ productId }: { productId: string }) {
 								? "feedback-comment-error"
 								: "feedback-comment-limit"
 						}
-						className="block w-full resize-y rounded-lg border border-input bg-white px-3.5 py-3 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:opacity-60 aria-invalid:border-destructive"
+						placeholder="O que funcionou bem? O que poderia melhorar?"
+						className={styles.commentInput}
 					/>
 					{errors.comment ? (
 						<p id="feedback-comment-error" className="text-sm text-destructive">
 							{errors.comment.message}
 						</p>
 					) : (
-						<p
-							id="feedback-comment-limit"
-							className="text-sm text-muted-foreground"
-						>
+						<p id="feedback-comment-limit" className="sr-only">
 							Até 2.000 caracteres.
 						</p>
 					)}

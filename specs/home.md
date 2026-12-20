@@ -17,7 +17,7 @@ Precisamos impementação o fluxo para listagem de produtos
    5. `updated_at`: timestamp
    6. `score`: boolean
    7. `external_link`: text
-3. A requisição deve ser um `GET` para `/api/v1/products`
+3. A listagem deve usar `GET /api/v1/products` e a criação deve usar `POST /api/v1/products`.
 4. Caso tudo dê certo retornar `200` ou array vazio
 5. Ao cliar no nome de um produto devemos navegar para os detalhes do mesmo (iremos construir essa pagina em breve)
 
@@ -30,7 +30,7 @@ Precisamos impementação o fluxo para listagem de produtos
 - Enriquecer a home existente ou criar uma nova pagina
 - Criar a tabela no banco de dados
 - Criar uma nova migration do Supabase
-- Crier um endpoint para manualmente inserir novos produtos (POST `/products` com name, external_link e imagem)
+- Criar novos produtos com `POST /api/v1/products` e JSON `{ name, external_link, image }`. `name` deve ser preenchido. `external_link` e `image` devem ser URLs HTTPS válidas. Aceitar `description` opcional e salvar `image` na coluna `image_url`. O endpoint deve ser público, sem autenticação, e retornar `201` com o produto criado.
 
 ## Você não deve
 - Implementar qualquer outra funcionalidade que não esteja relacionada com sign-up (criação de contas).

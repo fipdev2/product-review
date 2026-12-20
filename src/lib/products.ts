@@ -20,13 +20,17 @@ const httpsUrl = z
 	.trim()
 	.pipe(z.url({ protocol: /^https$/, normalize: true }))
 	.refine((value) => {
-		const url = new URL(value);
-		return !url.username && !url.password;
+		try {
+			const url = new URL(value);
+			return !url.username && !url.password;
+		} catch {
+			return false;
+		}
 	});
 
 export const createProductSchema = z.strictObject({
 	name: z.string().trim().min(1),
 	description: z.string().trim().optional(),
-	imageUrl: httpsUrl,
-	externalLink: httpsUrl,
+	image: httpsUrl,
+	external_link: httpsUrl,
 });

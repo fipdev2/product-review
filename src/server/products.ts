@@ -122,8 +122,8 @@ const productsRouter = t.router({
 					id: nanoid(),
 					name: input.name,
 					description: input.description || null,
-					image_url: input.imageUrl,
-					external_link: input.externalLink,
+					image_url: input.image,
+					external_link: input.external_link,
 				})
 				.select(productColumns)
 				.single();

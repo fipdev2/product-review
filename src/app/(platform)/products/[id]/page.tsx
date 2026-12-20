@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, MessageSquare, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductImage } from "@/components/products/product-image";
@@ -7,45 +7,92 @@ import { productIdSchema } from "@/lib/products";
 import { getProductFeedback } from "@/server/feedback";
 import { getProductById } from "@/server/products";
 import { getCurrentAccount } from "@/server/session";
+import styles from "./feedback.module.css";
 import { FeedbackForm } from "./feedback-form";
 
 const feedbackDate = new Intl.DateTimeFormat("pt-BR", {
 	dateStyle: "medium",
 	timeZone: "America/Sao_Paulo",
 });
+const ratingFormat = new Intl.NumberFormat("pt-BR", {
+	minimumFractionDigits: 1,
+	maximumFractionDigits: 1,
+});
+
+function FeedbackSummary({ feedback }: { feedback: ProductFeedback[] }) {
+	const counts = [0, 0, 0, 0, 0];
+	let total = 0;
+	for (const { score } of feedback) {
+		counts[score - 1] += 1;
+		total += score;
+	}
+
+	const count = feedback.length;
+	return (
+		<div className={styles.summary}>
+			{count > 0 && (
+				<>
+					<p className={styles.summaryLabel}>Nota média</p>
+					<p className={styles.average}>
+						<strong>{ratingFormat.format(total / count)}</strong>
+						<span>de 5</span>
+					</p>
+				</>
+			)}
+			<p className={styles.count}>
+				{count} {count === 1 ? "avaliação" : "avaliações"}
+			</p>
+			{count > 0 && (
+				<ul aria-label="Distribuição das notas" className={styles.distribution}>
+					{[...feedbackScores].reverse().map((score) => (
+						<li key={score} className={styles.distributionRow}>
+							<span className="sr-only">
+								Nota {score} de 5: {counts[score - 1]}{" "}
+								{counts[score - 1] === 1 ? "avaliação" : "avaliações"}
+							</span>
+							<span aria-hidden="true" className={styles.distributionScore}>
+								{score} <Star size={12} />
+							</span>
+							<span aria-hidden="true" className={styles.track}>
+								<span
+									style={{ width: `${(counts[score - 1] / count) * 100}%` }}
+								/>
+							</span>
+							<span aria-hidden="true">{counts[score - 1]}</span>
+						</li>
+					))}
+				</ul>
+			)}
+		</div>
+	);
+}
 
 function FeedbackItem({ feedback }: { feedback: ProductFeedback }) {
 	return (
-		<li className="space-y-3 py-5">
-			<div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-				<div className="flex flex-wrap items-center gap-3">
-					<span className="flex items-center gap-0.5" aria-hidden="true">
+		<li className={styles.review}>
+			<div className={styles.reviewMeta}>
+				<div className={styles.reviewRating}>
+					<span className={styles.stars} aria-hidden="true">
 						{feedbackScores.map((score) => (
 							<Star
 								key={score}
-								size={16}
+								size={17}
 								className={
-									score <= feedback.score
-										? "fill-(--accent) text-foreground"
-										: "text-input"
+									score <= feedback.score ? styles.filledStar : styles.emptyStar
 								}
 							/>
 						))}
 					</span>
-					<span className="text-sm font-bold tabular-nums">
+					<span>
+						<span className="sr-only">Nota </span>
 						{feedback.score} de 5
 					</span>
 				</div>
-				<time
-					dateTime={feedback.createdAt}
-					className="text-sm text-muted-foreground"
-				>
+				<time dateTime={feedback.createdAt}>
 					{feedbackDate.format(new Date(feedback.createdAt))}
 				</time>
 			</div>
-			<p className="max-w-prose whitespace-pre-wrap wrap-anywhere leading-relaxed text-foreground">
-				{feedback.comment}
-			</p>
+			<p className={styles.comment}>{feedback.comment}</p>
 		</li>
 	);
 }
@@ -102,49 +149,42 @@ export default async function ProductPage({
 				</div>
 			</article>
 
-			<section
-				aria-labelledby="product-feedback"
-				className="mt-9 border-t border-input/40 pt-7 sm:mt-12"
-			>
-				<h2
-					id="product-feedback"
-					className="text-2xl font-extrabold tracking-tight"
-				>
+			<section aria-labelledby="product-feedback" className={styles.section}>
+				<h2 id="product-feedback" className={styles.heading}>
 					Avaliações
 				</h2>
-				{feedback.length > 0 ? (
-					<ul className="divide-y divide-input/40">
-						{feedback.map((item) => (
-							<FeedbackItem key={item.id} feedback={item} />
-						))}
-					</ul>
-				) : (
-					<p className="mt-3 leading-relaxed text-muted-foreground">
-						Ainda não há avaliações.
-					</p>
-				)}
-			</section>
+				<div className={styles.overview}>
+					<FeedbackSummary feedback={feedback} />
+					{feedback.length > 0 ? (
+						<ul
+							aria-label="Avaliações mais recentes"
+							className={styles.reviews}
+						>
+							{feedback.map((item) => (
+								<FeedbackItem key={item.id} feedback={item} />
+							))}
+						</ul>
+					) : (
+						<div className={styles.empty}>
+							<MessageSquare aria-hidden="true" size={23} />
+							<p>Seja a primeira pessoa a avaliar este produto.</p>
+						</div>
+					)}
+				</div>
 
-			<section
-				aria-labelledby="write-feedback"
-				className="mt-8 max-w-2xl rounded-xl bg-muted px-5 py-6 sm:px-7"
-			>
-				<h2
-					id="write-feedback"
-					className="mb-4 text-xl font-extrabold tracking-tight"
-				>
-					Sua avaliação
-				</h2>
-				{account ? (
-					<FeedbackForm productId={product.id} />
-				) : (
-					<Link
-						href="/auth/sign-in"
-						className="inline-flex h-11 items-center rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-					>
-						Entre para avaliar
-					</Link>
-				)}
+				<section aria-labelledby="write-feedback" className={styles.write}>
+					<div>
+						<h3 id="write-feedback">Sua avaliação</h3>
+						<p>Conte como foi usar este produto.</p>
+					</div>
+					{account ? (
+						<FeedbackForm productId={product.id} />
+					) : (
+						<Link href="/auth/sign-in" className={styles.signIn}>
+							Entrar para avaliar
+						</Link>
+					)}
+				</section>
 			</section>
 		</div>
 	);
